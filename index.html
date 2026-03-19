@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Voice AI Pro</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: 'Segoe UI', sans-serif;
+    background: radial-gradient(circle at top, #1a2a6c, #b21f1f, #fdbb2d);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+}
+
+.container {
+    text-align: center;
+    background: rgba(255,255,255,0.1);
+    padding: 30px;
+    border-radius: 25px;
+    backdrop-filter: blur(20px);
+    box-shadow: 0 0 50px rgba(0,0,0,0.5);
+    width: 420px;
+    color: white;
+}
+
+.mic {
+    width: 80px;
+    height: 80px;
+    background: radial-gradient(circle, #ff416c, #ff4b2b);
+    border-radius: 50%;
+    margin: 20px auto;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 30px;
+    cursor: pointer;
+}
+
+.mic.listening {
+    animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+    0% { box-shadow: 0 0 10px #ff4b2b; }
+    50% { box-shadow: 0 0 30px #ff4b2b; }
+    100% { box-shadow: 0 0 10px #ff4b2b; }
+}
+
+#status {
+    margin-top: 10px;
+    font-weight: bold;
+}
+
+#output {
+    margin-top: 15px;
+    font-size: 16px;
+}
+
+#history {
+    margin-top: 20px;
+    text-align: left;
+    max-height: 150px;
+    overflow-y: auto;
+    background: rgba(0,0,0,0.3);
+    padding: 10px;
+    border-radius: 10px;
+    font-size: 14px;
+}
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+    <h1>🎤 Voice AI Pro</h1>
+
+```
+<div class="mic" id="mic" onclick="toggleListening()">🎤</div>
+
+<div id="status">Tap mic to speak</div>
+<div id="output"></div>
+
+<div id="history">
+    <strong>📝 History:</strong>
+    <div id="historyList"></div>
+</div>
+```
+
+</div>
+
+<script>
+let recognition;
+let listening = false;
+let silenceTimer;
+let allTexts = [];  // stores everything
+
+function toggleListening() {
+    if (!listening) {
+        startListening();
+    } else {
+        stopListening();
+    }
+}
+
+function startListening() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+        alert("Browser not supported");
+        return;
+    }
+
+    recognition = new SpeechRecognition();
+
+    recognition.lang = "en-IN";
+    recognition.continuous = true;
+    recognition.interimResults = false;
+
+    listening = true;
+
+    document.getElementById("mic").classList.add("listening");
+    document.getElementById("status").innerText = "🎧 Listening...";
+
+    recognition.onresult = function(event) {
+        let text = event.results[event.results.length - 1][0].transcript;
+
+        // show current
+        document.getElementById("output").innerText = "You said: " + text;
+
+        // store history
+        allTexts.push(text);
+
+        // update UI
+        let historyHTML = "";
+        allTexts.forEach((t, index) => {
+            historyHTML += `<p>${index + 1}. ${t}</p>`;
+        });
+
+        document.getElementById("historyList").innerHTML = historyHTML;
+
+        clearTimeout(silenceTimer);
+        silenceTimer = setTimeout(() => {
+            stopListening();
+        }, 2000);
+    };
+
+    recognition.start();
+}
+
+function stopListening() {
+    if (recognition) recognition.stop();
+
+    listening = false;
+
+    document.getElementById("mic").classList.remove("listening");
+    document.getElementById("status").innerText = "🛑 Stopped";
+}
+</script>
+
+</body>
+</html>
